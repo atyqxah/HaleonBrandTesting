@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haleon Pharmacy Data Comparison Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .header {
+            text-align: center;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .status.success { background-color: #d4edda; color: #155724; }
+        .status.warning { background-color: #fff3cd; color: #856404; }
+        .status.error { background-color: #f8d7da; color: #721c24; }
+        .status.info { background-color: #d1ecf1; color: #0c5460; }
+        .instructions {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-left: 4px solid #2196f3;
+            margin: 15px 0;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        .btn:hover { background-color: #2980b9; }
+        .btn.success { background-color: #27ae60; }
+        .btn.success:hover { background-color: #229954; }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .results-table th, .results-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .results-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .match { background-color: #d4edda; }
+        .mismatch { background-color: #f8d7da; }
+        .not-found { background-color: #fff3cd; }
+        .code-block {
+            background-color: #f4f4f4;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+        .step {
+            margin: 15px 0;
+            padding: 15px;
+            border-left: 4px solid #3498db;
+            background-color: #f8f9fa;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        #results {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Haleon Pharmacy Data Comparison Tool</h1>
+            <p>Automated BR PIC Assignment Verification</p>
+        </div>
+
+        <div class="status info">
+            <strong>📋 Instructions:</strong> Follow the steps below to compare pharmacy data between the admin portal and reference data.
+        </div>
+
+        <div class="step">
+            <h3>📍 Step 1: Login to Admin Portal</h3>
+            <p>1. Open a new tab and navigate to: <strong>https://br.haleonrewards.com/adminlogin</strong></p>
+            <p>2. Login with the following credentials:</p>
+            <ul>
+                <li><strong>Admin ID:</strong> HaleonBrAdmin</li>
+                <li><strong>Password:</strong> Abcd123456</li>
+            </ul>
+            <p>3. Navigate to: <strong>https://br.haleonrewards.com/admin/pharmacy</strong></p>
+        </div>
+
+        <div class="step">
+            <h3>🔧 Step 2: Open Browser Console</h3>
+            <p>1. Press <strong>F12</strong> to open Developer Tools</p>
+            <p>2. Click on the <strong>Console</strong> tab</p>
+            <p>3. Copy and paste the script below into the console</p>
+            <button class="btn" onclick="copyScript()">📋 Copy Extraction Script</button>
+            <div class="code-block" id="extractionScript">
+// Pharmacy Data Extraction and Comparison Script
+console.log('🚀 Starting Haleon Pharmacy Data Comparison...');
+
+// Reference data - Expected BR PIC assignments
+const expectedData = {
+    "AA PHARMACY - BANDAR KINRARA": "AZRI",
+    "AA PHARMACY - BANDAR PUTERI PUCHONG": "AZRI", 
+    "AA PHARMACY - BANDAR SUNWAY": "AZRI",
+    "AA PHARMACY - BUKIT JALIL": "AZRI",
+    "AA PHARMACY - KELANA JAYA": "AZRI",
+    "AA PHARMACY - MERANTI JAYA": "AZRI",
+    "AA PHARMACY - PJ OLD TOWN": "AZRI"
+};
+
+// Sample outlets for comprehensive testing
+const sampleOutlets = {
+    "GUARDIAN ENCORP STRAND MALL": "HILMI ZIKRI",
+    "WATSONS - SUNWAY GIZA": "HILMI ZIKRI",
+    "BIG PHARMACY - SUNWAY PYRAMID": "AZRI",
+    "CARING PHARMACY - SETIA ALAM": "FAZ",
+    "HEALTHLANE - KOTA DAMANSARA": "HILMI ZIKRI",
+    "WATSONS - CITY SQUARE JB": "IZATI",
+    "GUARDIAN SEREMBAN GATEWAY": "SHAKIRAH ASHAARI",
+    "ALPRO PHARMACY - BANDAR SERI PUTRA": "THILAKA",
+    "BIG PHARMACY - FARLIM": "UMMI",
+    "CARING PHARMACY - PAVILION KL": "KHAIRUL"
+};
+
+// Combine all expected data
+const allExpectedData = { ...expectedData, ...sampleOutlets };
+
+// Function to clean and normalize text
+function cleanText(text) {
+    return text.trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
+// Main extraction function
+function extractPharmacyData() {
+    console.log('📊 Extracting pharmacy data from current page...');
+    const extractedData = [];
+    
+    // Method 1: Extract from tables
+    const tables = document.querySelectorAll('table');
+    console.log(`🔍 Found ${tables.length} tables to search`);
+    
+    tables.forEach((table, tableIndex) => {
+        const rows = table.querySelectorAll('tr');
+        
+        rows.forEach((row, rowIndex) => {
+            const cells = row.querySelectorAll('td, th');
+            const rowText = cleanText(row.innerText || row.textContent || '');
+            
+            // Check if row contains pharmacy data
+            const hasPharmacy = rowText.includes('AA PHARMACY') || rowText.includes('GUARDIAN') || 
+                              rowText.includes('WATSONS') || rowText.includes('CARING') || 
+                              rowText.includes('BIG PHARMACY') || rowText.includes('ALPRO') ||
+                              rowText.includes('HEALTHLANE') || rowText.includes('SUNWAY MULTICARE');
+            
+            if (hasPharmacy) {
+                const cellTexts = Array.from(cells).map(cell => cleanText(cell.innerText || cell.textContent || ''));
+                
+                let pharmacyName = '';
+                let brPic = '';
+                
+                // Find pharmacy name and BR PIC
+                cellTexts.forEach(cellText => {
+                    if (cellText.includes('AA PHARMACY') || cellText.includes('GUARDIAN') || 
+                        cellText.includes('WATSONS') || cellText.includes('CARING') || 
+                        cellText.includes('BIG PHARMACY') || cellText.includes('ALPRO') ||
+                        cellText.includes('HEALTHLANE') || cellText.includes('SUNWAY MULTICARE')) {
+                        pharmacyName = cellText;
+                    }
+                    
+                    // Look for detailer names
+                    const detailerNames = ['AZRI', 'HILMI', 'FAZ', 'IZATI', 'SHAKIRAH', 'THILAKA', 'UMMI', 'KHAIRUL', 'RAIHAN', 'VACANT'];
+                    if (detailerNames.some(name => cellText.includes(name))) {
+                        brPic = cellText;
+                    }
+                });
+                
+                if (pharmacyName) {
+                    extractedData.push({
+                        outlet: pharmacyName,
+                        brPic: brPic || 'NOT FOUND',
+                        source: `Table ${tableIndex + 1}, Row ${rowIndex + 1}`,
+                        cellData: cellTexts
+                    });
+                    console.log(`✅ Found: ${pharmacyName} → ${brPic || 'NOT FOUND'}`);
+                }
+            }
+        });
+    });
+    
+    // Method 2: Extract from card/list layouts
+    const cardSelectors = ['.card', '.item', '.row', '.entry', '.pharmacy-item', '[class*="pharmacy"]', '[class*="outlet"]'];
+    
+    cardSelectors.forEach(selector => {
+        const elements = document.querySelectorAll(selector);
+        elements.forEach((element, index) => {
+            const text = cleanText(element.innerText || element.textContent || '');
+            
+            const hasPharmacy = text.includes('AA PHARMACY') || text.includes('GUARDIAN') || 
+                              text.includes('WATSONS') || text.includes('CARING') || 
+                              text.includes('BIG PHARMACY');
+            
+            if (hasPharmacy) {
+                const lines = text.split('\n').map(line => cleanText(line)).filter(line => line);
+                
+                let pharmacyName = '';
+                let brPic = '';
+                
+                lines.forEach(line => {
+                    if (line.includes('AA PHARMACY') || line.includes('GUARDIAN') || 
+                        line.includes('WATSONS') || line.includes('CARING') || 
+                        line.includes('BIG PHARMACY')) {
+                        pharmacyName = line;
+                    }
+                    
+                    const detailerNames = ['AZRI', 'HILMI', 'FAZ', 'IZATI', 'SHAKIRAH', 'THILAKA', 'UMMI', 'KHAIRUL', 'RAIHAN', 'VACANT'];
+                    if (detailerNames.some(name => line.includes(name))) {
+                        brPic = line;
+                    }
+                });
+                
+                if (pharmacyName && !extractedData.some(item => item.outlet === pharmacyName)) {
+                    extractedData.push({
+                        outlet: pharmacyName,
+                        brPic: brPic || 'NOT FOUND',
+                        source: `Card ${selector}[${index}]`,
+                        fullText: text
+                    });
+                    console.log(`✅ Found in card: ${pharmacyName} → ${brPic || 'NOT FOUND'}`);
+                }
+            }
+        });
+    });
+    
+    return extractedData;
+}
+
+// Function to compare data
+function compareData(extractedData) {
+    console.log('🔍 Comparing extracted data with reference data...');
+    const comparisonResults = [];
+    
+    Object.keys(allExpectedData).forEach(expectedOutlet => {
+        const expectedBrPic = allExpectedData[expectedOutlet];
+        
+        // Find matching outlet in extracted data
+        const matchingRecord = extractedData.find(record => {
+            const recordOutlet = record.outlet.toUpperCase();
+            const expectedOutletUpper = expectedOutlet.toUpperCase();
+            
+            // Try exact match first
+            if (recordOutlet === expectedOutletUpper) return true;
+            
+            // Try partial match
+            if (recordOutlet.includes(expectedOutletUpper.replace(/\s+/g, '')) || 
+                expectedOutletUpper.includes(recordOutlet.replace(/\s+/g, ''))) return true;
+            
+            // Try key components match
+            const expectedParts = expectedOutletUpper.split(' ').filter(part => part.length > 2);
+            const recordParts = recordOutlet.split(' ').filter(part => part.length > 2);
+            
+            const commonParts = expectedParts.filter(part => 
+                recordParts.some(rPart => rPart.includes(part) || part.includes(rPart))
+            );
+            return commonParts.length >= Math.min(3, expectedParts.length);
+        });
+        
+        const result = {
+            expectedOutlet,
+            expectedBrPic,
+            found: !!matchingRecord,
+            actualBrPic: matchingRecord ? matchingRecord.brPic : 'NOT FOUND',
+            isMatch: false,
+            status: 'NOT FOUND',
+            matchingRecord: matchingRecord || null
+        };
+        
+        if (matchingRecord) {
+            const actualBrPic = matchingRecord.brPic.toUpperCase();
+            const expectedBrPicUpper = expectedBrPic.toUpperCase();
+            
+            result.isMatch = actualBrPic.includes(expectedBrPicUpper) || expectedBrPicUpper.includes(actualBrPic);
+            result.status = result.isMatch ? 'MATCH' : 'MISMATCH';
+        }
+        
+        comparisonResults.push(result);
+    });
+    
+    return comparisonResults;
+}
+
+// Function to generate report
+function generateReport(comparisonResults, extractedData) {
+    const matches = comparisonResults.filter(r => r.status === 'MATCH').length;
+    const mismatches = comparisonResults.filter(r => r.status === 'MISMATCH').length;
+    const notFound = comparisonResults.filter(r => r.status === 'NOT FOUND').length;
+    
+    console.log('\n📊 COMPARISON RESULTS SUMMARY:');
+    console.log('================================');
+    console.log(`✅ Matches: ${matches}`);
+    console.log(`❌ Mismatches: ${mismatches}`);
+    console.log(`🔍 Not Found: ${notFound}`);
+    console.log(`📋 Total Checked: ${comparisonResults.length}`);
+    console.log(`📦 Records Extracted: ${extractedData.length}`);
+    
+    console.log('\n📝 DETAILED RESULTS:');
+    console.log('====================');
+    
+    // Priority outlets (AA PHARMACY)
+    console.log('\n🎯 AA PHARMACY OUTLETS:');
+    comparisonResults.filter(r => r.expectedOutlet.includes('AA PHARMACY')).forEach(result => {
+        const statusIcon = result.status === 'MATCH' ? '✅' : result.status === 'MISMATCH' ? '❌' : '🔍';
+        console.log(`${statusIcon} ${result.expectedOutlet}`);
+        console.log(`   Expected: ${result.expectedBrPic} | Found: ${result.actualBrPic} | Status: ${result.status}`);
+    });
+    
+    // All results
+    console.log('\n📋 ALL OUTLETS:');
+    comparisonResults.forEach((result, index) => {
+        const statusIcon = result.status === 'MATCH' ? '✅' : result.status === 'MISMATCH' ? '❌' : '🔍';
+        console.log(`${index + 1}. ${statusIcon} ${result.expectedOutlet}`);
+        console.log(`   Expected: ${result.expectedBrPic} | Found: ${result.actualBrPic}`);
+        if (result.matchingRecord?.source) {
+            console.log(`   Source: ${result.matchingRecord.source}`);
+        }
+    });
+    
+    // Copy-paste friendly results
+    console.log('\n📝 COPY-PASTE RESULTS FOR REPORTING:');
+    console.log('====================================');
+    comparisonResults.forEach(result => {
+        const status = result.status === 'MATCH' ? '✅ Match' : result.status === 'MISMATCH' ? '❌ Mismatch' : '🔍 Not Found';
+        console.log(`| ${result.expectedOutlet} | ${result.expectedBrPic} | ${result.actualBrPic} | ${status} |`);
+    });
+    
+    return {
+        summary: { matches, mismatches, notFound, totalChecked: comparisonResults.length, extractedRecords: extractedData.length },
+        results: comparisonResults
+    };
+}
+
+// Main execution
+function runComparison() {
+    console.log('🚀 Starting pharmacy data comparison...');
+    
+    const extractedData = extractPharmacyData();
+    console.log(`📊 Extracted ${extractedData.length} pharmacy records`);
+    
+    if (extractedData.length === 0) {
+        console.log('❌ No pharmacy data found. Please check:');
+        console.log('   1. Are you on the correct pharmacy admin page?');
+        console.log('   2. Is the page fully loaded?');
+        console.log('   3. Try using the search function to find specific pharmacies');
+        return;
+    }
+    
+    const comparisonResults = compareData(extractedData);
+    const report = generateReport(comparisonResults, extractedData);
+    
+    console.log('\n🏁 COMPARISON COMPLETED!');
+    console.log('========================');
+    console.log('✅ Check the detailed results above');
+    console.log('📝 Copy the results table for your report');
+    console.log('🔄 To run again, execute: runComparison()');
+    
+    // Store results globally for further analysis
+    window.pharmacyComparisonResults = {
+        extractedData,
+        comparisonResults,
+        report,
+        timestamp: new Date().toISOString()
+    };
+    
+    return report;
+}
+
+// Auto-run the comparison
+setTimeout(() => {
+    runComparison();
+}, 1000);
+
+// Also make function available globally
+window.runComparison = runComparison;
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>▶️ Step 3: Execute the Script</h3>
+            <p>1. Paste the script in the console and press <strong>Enter</strong></p>
+            <p>2. The script will automatically run and show results in the console</p>
+            <p>3. If needed, you can run it again by typing: <code>runComparison()</code></p>
+        </div>
+
+        <div class="step">
+            <h3>📊 Step 4: Review Results</h3>
+            <p>The script will show:</p>
+            <ul>
+                <li><strong>Summary:</strong> Total matches, mismatches, and not found</li>
+                <li><strong>Detailed Results:</strong> Each outlet with expected vs actual BR PIC</li>
+                <li><strong>Copy-Paste Table:</strong> Results formatted for easy reporting</li>
+            </ul>
+            <button class="btn success" onclick="showSampleResults()">👁️ Show Sample Results</button>
+        </div>
+
+        <div id="results" class="container">
+            <h3>📊 Sample Results Format</h3>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Outlet Name</th>
+                        <th>Expected BR PIC</th>
+                        <th>Found BR PIC</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="match">
+                        <td>AA PHARMACY - BANDAR KINRARA</td>
+                        <td>AZRI</td>
+                        <td>AZRI</td>
+                        <td>✅ Match</td>
+                    </tr>
+                    <tr class="mismatch">
+                        <td>AA PHARMACY - BANDAR PUTERI PUCHONG</td>
+                        <td>AZRI</td>
+                        <td>FAZ</td>
+                        <td>❌ Mismatch</td>
+                    </tr>
+                    <tr class="not-found">
+                        <td>AA PHARMACY - BANDAR SUNWAY</td>
+                        <td>AZRI</td>
+                        <td>NOT FOUND</td>
+                        <td>🔍 Not Found</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="step">
+            <h3>🔄 Step 5: Handle Large Datasets</h3>
+            <p>If the admin portal has many records (1000+):</p>
+            <ul>
+                <li>Use the <strong>search function</strong> to filter results</li>
+                <li>Search for specific chains: "AA PHARMACY", "GUARDIAN", "WATSONS"</li>
+                <li>Run the script multiple times for different searches</li>
+                <li>Use pagination if available</li>
+            </ul>
+        </div>
+
+        <div class="instructions">
+            <h4>💡 Troubleshooting Tips:</h4>
+            <ul>
+                <li><strong>No data found:</strong> Ensure you're on the correct pharmacy admin page</li>
+                <li><strong>Partial results:</strong> Use search to filter to specific pharmacy chains</li>
+                <li><strong>Script errors:</strong> Refresh the page and try again</li>
+                <li><strong>Large datasets:</strong> Break down searches by region or chain</li>
+            </ul>
+        </div>
+
+        <div class="status success">
+            <strong>🎯 Success Criteria:</strong> All AA PHARMACY outlets should be assigned to AZRI as the BR PIC.
+        </div>
+    </div>
+
+    <script>
+        function copyScript() {
+            const scriptText = document.getElementById('extractionScript').textContent;
+            navigator.clipboard.writeText(scriptText).then(() => {
+                alert('✅ Script copied to clipboard! Paste it in the browser console.');
+            }).catch(() => {
+                // Fallback for older browsers
+                const textarea = document.createElement('textarea');
+                textarea.value = scriptText;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert('✅ Script copied to clipboard! Paste it in the browser console.');
+            });
+        }
+
+        function showSampleResults() {
+            const resultsDiv = document.getElementById('results');
+            if (resultsDiv.style.display === 'none') {
+                resultsDiv.style.display = 'block';
+                event.target.textContent = '🙈 Hide Sample Results';
+            } else {
+                resultsDiv.style.display = 'none';
+                event.target.textContent = '👁️ Show Sample Results';
+            }
+        }
+    </script>
+</body>
+</html>
