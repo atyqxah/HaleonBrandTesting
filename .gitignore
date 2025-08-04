@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Browser installations
+browsers/
+.playwright/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Reports
+pharmacy-comparison-results.json
+pharmacy-comparison-automated-results.md
+
+# Temporary files
+.tmp/
+temp/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment variables
+.env
+.env.local
+.env.*.local
